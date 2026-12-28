@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Informe Técnico de Terreno</title>
+  <style>
+    :root {
+      --navy: #0f2942;
+      --slate: #334155;
+      --border: #cbd5e1;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --ok: #15803d;
+      --err: #b91c1c;
+      --na: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: #0f172a;
+      line-height: 1.4;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .topbar-title { font-weight: 700; font-size: 15px; }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #0f172a;
+      padding: 8px 11px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+    button.success { background: #15803d; color: #fff; border-color: #15803d; }
+    button.danger { background: #fff; color: var(--err); border-color: #fecaca; }
+    button.active-ok { background: var(--ok); color: #fff; border-color: var(--ok); }
+    button.active-err { background: var(--err); color: #fff; border-color: var(--err); }
+    button.active-na { background: var(--na); color: #fff; border-color: var(--na); }
+
+    .container { max-width: 920px; margin: 16px auto; padding: 0 12px 48px; }
+    .sheet {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+      box-shadow: 0 2px 8px rgba(15, 41, 66, 0.06);
+    }
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 3px solid var(--navy);
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      gap: 12px;
+    }
+    .doc-header h1 { margin: 0; font-size: 20px; color: var(--navy); }
+    .folio { font-size: 12px; color: var(--slate); font-weight: 700; text-align: right; }
+
+    .grid-header {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    label { display: block; font-size: 12px; font-weight: 700; color: var(--slate); margin-bottom: 4px; }
+    input[type="text"], input[type="date"], input[type="url"], textarea, select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin: 14px 0;
+      padding: 10px;
+      background: #f8fafc;
+      border: 1px dashed var(--border);
+      border-radius: 6px;
+    }
+
+    .task-block {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--navy);
+      border-radius: 6px;
+      padding: 14px;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    .task-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 8px;
+    }
+    .task-head h2 { margin: 0; font-size: 15px; color: var(--navy); }
+
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { border: 1px solid var(--border); padding: 8px; vertical-align: top; }
+    th { background: #f1f5f9; color: var(--navy); font-size: 13px; text-align: left; }
+    .verif-group { display: flex; gap: 5px; flex-wrap: wrap; }
+    .verif-group button { padding: 6px 10px; min-width: 44px; }
+
+    .media-preview { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .media-preview img, .media-preview video {
+      max-width: 180px;
+      max-height: 140px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+
+    .sig-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 10px; }
+    canvas.sig-pad {
+      width: 100%;
+      height: 140px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      touch-action: none;
+    }
+
+    .panel {
+      margin-top: 16px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #f8fafc;
+      font-size: 13px;
+    }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+
+    .preview-mode .no-print { display: none !important; }
+    .preview-mode body, .preview-mode .container { background: #fff; margin: 0; padding: 0; }
+    .preview-mode .sheet { border: none; box-shadow: none; }
+
+    @media (max-width: 640px) {
+      table, thead, tbody, tr, th, td { display: block; width: 100%; }
+      thead { display: none; }
+      tr { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; padding: 6px; }
+      td { border: none; padding: 5px 2px; }
+    }
+    @media print {
+      .topbar, .toolbar, .no-print, .panel { display: none !important; }
+      body, .container { background: #fff; margin: 0; padding: 0; max-width: 100%; }
+      .sheet { border: none; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar no-print">
+    <div class="topbar-title">Informe Técnico de Terreno <span class="badge" id="netStatus">Verificando...</span></div>
+    <div class="topbar-actions">
+      <button type="button" onclick="togglePreview()">Vista Informe</button>
+      <button type="button" onclick="window.print()">Imprimir / PDF</button>
+      <button type="button" class="success" onclick="saveReport()">Guardar / Enviar</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="sheet">
+      <div class="doc-header">
+        <div>
+          <h1>INFORME TÉCNICO DE TERRENO</h1>
+          <div style="font-size:12px;color:#475569;">Registro de Inspección, Puesta en Servicio y Mantención</div>
+        </div>
+        <div class="folio">
+          FOLIO: <span id="folioText">ITT-0000</span><br />
+          <span style="font-weight:400;">v0.1 Offline-Ready</span>
+        </div>
+      </div>
+
+      <div class="grid-header">
+        <div>
+          <label for="fecha">Fecha</label>
+          <input type="date" id="fecha" oninput="persistDraft()" />
+        </div>
+        <div>
+          <label for="tecnico">Nombre del técnico</label>
+          <input type="text" id="tecnico" placeholder="Ej. Juan Pérez" oninput="persistDraft()" />
+        </div>
+        <div style="grid-column: 1 / -1;">
+          <label for="descripcion">Descripción del trabajo</label>
+          <textarea id="descripcion" placeholder="Detalle general del sitio, equipo o requerimiento..." oninput="persistDraft()"></textarea>
+        </div>
+      </div>
+
+      <div class="toolbar no-print">
+        <button type="button" class="primary" onclick="openTaskPicker()">+ Nueva Tarea</button>
+        <div id="taskPicker" style="display:none;flex-wrap:wrap;gap:6px;align-items:center;">
+          <select id="taskTypeSelect" style="width:auto;min-width:190px;"></select>
+          <button type="button" class="success" onclick="addSelectedTask()">Agregar bloque</button>
+          <input type="text" id="newTaskTypeInput" placeholder="Nuevo tipo (ej. Pruebas)" style="width:auto;min-width:170px;" />
+          <button type="button" onclick="addTaskType()">+ Tipo</button>
+        </div>
+      </div>
+
+      <div id="tasksContainer"></div>
+
+      <div class="panel no-print">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <strong>Cola Offline / Reportes Pendientes: <span id="pendingCount">0</span></strong>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" onclick="syncPending()">Sincronizar ahora</button>
+            <button type="button" onclick="toggleWebhookConfig()">Configurar destino (Webhook)</button>
+          </div>
+        </div>
+        <div id="webhookBox" style="display:none;margin-top:10px;">
+          <label for="webhookUrl">URL de destino (Google Apps Script / Power Automate Webhook)</label>
+          <input type="url" id="webhookUrl" placeholder="https://..." onchange="saveWebhook()" />
+        </div>
+        <ul id="pendingList" style="margin:10px 0 0;padding-left:18px;"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DRAFT_KEY = 'itt_draft_v1';
+    const QUEUE_KEY = 'itt_queue_v1';
+    const TYPES_KEY = 'itt_task_types_v1';
+    const WEBHOOK_KEY = 'itt_webhook_v1';
+
+    let state = {
+      folio: 'ITT-' + String(Math.floor(1000 + Math.random() * 9000)),
+      fecha: new Date().toISOString().slice(0, 10),
+      tecnico: '',
+      descripcion: '',
+      tasks: []
+    };
+
+    let taskTypes = ['Inspección', 'Puesta en servicio', 'Mantención'];
+
+    function init() {
+      const savedTypes = localStorage.getItem(TYPES_KEY);
+      if (savedTypes) taskTypes = JSON.parse(savedTypes);
+
+      const savedDraft = localStorage.getItem(DRAFT_KEY);
+      if (savedDraft) state = { ...state, ...JSON.parse(savedDraft) };
+
+      const savedWebhook = localStorage.getItem(WEBHOOK_KEY);
+      if (savedWebhook) document.getElementById('webhookUrl').value = savedWebhook;
+
+      document.getElementById('folioText').textContent = state.folio;
+      document.getElementById('fecha').value = state.fecha;
+      document.getElementById('tecnico').value = state.tecnico;
+      document.getElementById('descripcion').value = state.descripcion;
+
+      renderTaskTypes();
+      renderTasks();
+      renderQueue();
+      updateNetStatus();
+
+      window.addEventListener('online', () => {
+        updateNetStatus();
+        syncPending();
+      });
+      window.addEventListener('offline', updateNetStatus);
+    }
+
+    function updateNetStatus() {
+      const el = document.getElementById('netStatus');
+      const online = navigator.onLine;
+      el.textContent = online ? 'En línea' : 'Sin conexión';
+      el.style.background = online ? '#dcfce7' : '#fee2e2';
+      el.style.color = online ? '#166534' : '#991b1b';
+    }
+
+    function persistDraft() {
+      state.fecha = document.getElementById('fecha').value;
+      state.tecnico = document.getElementById('tecnico').value;
+      state.descripcion = document.getElementById('descripcion').value;
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+    }
+
+    function openTaskPicker() {
+      const picker = document.getElementById('taskPicker');
+      picker.style.display = picker.style.display === 'none' ? 'flex' : 'none';
+    }
+
+    function renderTaskTypes() {
+      const sel = document.getElementById('taskTypeSelect');
+      sel.innerHTML = taskTypes.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+    }
+
+    function addTaskType() {
+      const input = document.getElementById('newTaskTypeInput');
+      const val = input.value.trim();
+      if (!val) return;
+      if (!taskTypes.includes(val)) {
+        taskTypes.push(val);
+        localStorage.setItem(TYPES_KEY, JSON.stringify(taskTypes));
+        renderTaskTypes();
+      }
+      document.getElementById('taskTypeSelect').value = val;
+      input.value = '';
+    }
+
+    function addSelectedTask() {
+      const type = document.getElementById('taskTypeSelect').value;
+      const id = 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      if (type === 'Inspección') {
+        state.tasks.push({ id, type, rows: [{ item: '', status: '', obs: '' }] });
+      } else if (type === 'Puesta en servicio') {
+        state.tasks.push({ id, type, services: [{ detail: '', media: [] }] });
+      } else if (type === 'Mantención') {
+        state.tasks.push({ id, type, clientName: '', sigClient: '', sigTech: '' });
+      } else {
+        state.tasks.push({ id, type, notes: '' });
+      }
+      persistDraft();
+      renderTasks();
+    }
+
+    function removeTask(taskId) {
+      state.tasks = state.tasks.filter(t => t.id !== taskId);
+      persistDraft();
+      renderTasks();
+    }
+
+    function renderTasks() {
+      const container = document.getElementById('tasksContainer');
+      container.innerHTML = '';
+
+      state.tasks.forEach((task, idx) => {
+        const block = document.createElement('div');
+        block.className = 'task-block';
+        block.innerHTML = `
+          <div class="task-head">
+            <h2>${idx + 1}.${escapeHtml(task.type)}</h2>
+            <button type="button" class="danger no-print" onclick="removeTask('${task.id}')">Eliminar</button>
+          </div>
+        `;
+
+        if (task.type === 'Inspección') {
+          const table = document.createElement('table');
+          table.innerHTML = `
+            <thead>
+              <tr>
+                <th style="width:32%;">Ítem</th>
+                <th style="width:28%;">Verificación</th>
+                <th style="width:40%;">Observaciones</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          `;
+          const tbody = table.querySelector('tbody');
+          task.rows.forEach((row, rIdx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+              <td><input type="text" value="${escapeAttr(row.item)}" placeholder="Ej. Aprete de bornes" oninput="updateRow('${task.id}',${rIdx}, 'item', this.value)" /></td>
+              <td>
+                <div class="verif-group">
+                  <button type="button" class="${row.status === 'OK' ? 'active-ok' : ''}" onclick="setRowStatus('${task.id}',${rIdx}, 'OK')">✓</button>
+                  <button type="button" class="${row.status === 'X' ? 'active-err' : ''}" onclick="setRowStatus('${task.id}',${rIdx}, 'X')">✗</button>
+                  <button type="button" class="${row.status === 'NA' ? 'active-na' : ''}" onclick="setRowStatus('${task.id}',${rIdx}, 'NA')">N.A.</button>
+                </div>
+              </td>
+              <td><input type="text" value="${escapeAttr(row.obs)}" placeholder="Observaciones" oninput="updateRow('${task.id}',${rIdx}, 'obs', this.value)" /></td>
+            `;
+            tbody.appendChild(tr);
+          });
+          block.appendChild(table);
+
+          const addRowBtn = document.createElement('button');
+          addRowBtn.type = 'button';
+          addRowBtn.className = 'no-print';
+          addRowBtn.style.marginTop = '8px';
+          addRowBtn.textContent = '+ Agregar fila';
+          addRowBtn.onclick = () => {
+            task.rows.push({ item: '', status: '', obs: '' });
+            persistDraft();
+            renderTasks();
+          };
+          block.appendChild(addRowBtn);
+        } else if (task.type === 'Puesta en servicio') {
+          task.services.forEach((srv, sIdx) => {
+            const wrap = document.createElement('div');
+            wrap.style.border = '1px solid #e2e8f0';
+            wrap.style.borderRadius = '6px';
+            wrap.style.padding = '10px';
+            wrap.style.marginBottom = '10px';
+            wrap.innerHTML = `
+              <label>Servicio #${sIdx + 1} — Detalle</label>
+              <textarea placeholder="Describa la puesta en servicio realizada..." oninput="updateServiceDetail('${task.id}', ${sIdx}, this.value)">${escapeHtml(srv.detail)}</textarea>
+              <div class="no-print" style="margin-top:8px;">
+                <label>Fotos o videos (videos cortos recomendados sin conexión)</label>
+                <input type="file" accept="image/*,video/*" multiple onchange="handleMedia('${task.id}',${sIdx}, this.files)" />
+              </div>
+              <div class="media-preview" id="media_${task.id}_${sIdx}"></div>
+            `;
+            block.appendChild(wrap);
+            renderMediaPreview(wrap.querySelector('.media-preview'), srv.media);
+          });
+
+          const addSrvBtn = document.createElement('button');
+          addSrvBtn.type = 'button';
+          addSrvBtn.className = 'no-print';
+          addSrvBtn.textContent = '+ Agregar nuevo servicio';
+          addSrvBtn.onclick = () => {
+            task.services.push({ detail: '', media: [] });
+            persistDraft();
+            renderTasks();
+          };
+          block.appendChild(addSrvBtn);
+        } else if (task.type === 'Mantención') {
+          block.innerHTML += `
+            <div style="margin-bottom:10px;">
+              <label>Nombre del cliente</label>
+              <input type="text" value="${escapeAttr(task.clientName || '')}" placeholder="Nombre o razón social del cliente" oninput="updateField('${task.id}', 'clientName', this.value)" />
+            </div>
+            <div class="sig-grid">
+              <div>
+                <label>Firma cliente (recepción conforme)</label>
+                <canvas class="sig-pad" data-task="${task.id}" data-field="sigClient"></canvas>
+                <button type="button" class="no-print" style="margin-top:6px;" onclick="clearSig('${task.id}', 'sigClient')">Limpiar firma</button>
+              </div>
+              <div>
+                <label>Firma técnico</label>
+                <canvas class="sig-pad" data-task="${task.id}" data-field="sigTech"></canvas>
+                <button type="button" class="no-print" style="margin-top:6px;" onclick="clearSig('${task.id}', 'sigTech')">Limpiar firma</button>
+              </div>
+            </div>
+          `;
+        } else {
+          block.innerHTML += `
+            <label>Detalle de tarea</label>
+            <textarea oninput="updateField('${task.id}', 'notes', this.value)">${escapeHtml(task.notes || '')}</textarea>
+          `;
+        }
+
+        container.appendChild(block);
+      });
+
+      setupSignaturePads();
+    }
+
+    function updateRow(taskId, rIdx, key, val) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (t) { t.rows[rIdx][key] = val; persistDraft(); }
+    }
+
+    function setRowStatus(taskId, rIdx, status) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      t.rows[rIdx].status = t.rows[rIdx].status === status ? '' : status;
+      persistDraft();
+      renderTasks();
+    }
+
+    function updateServiceDetail(taskId, sIdx, val) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (t) { t.services[sIdx].detail = val; persistDraft(); }
+    }
+
+    function updateField(taskId, key, val) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (t) { t[key] = val; persistDraft(); }
+    }
+
+    function handleMedia(taskId, sIdx, files) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      Array.from(files).forEach(file => {
+        if (file.type.startsWith('video/') && file.size > 25 * 1024 * 1024) {
+          alert('Video muy pesado para cola offline (>25 MB). Graba un clip corto o súbelo con señal.');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (file.type.startsWith('image/')) {
+            compressImage(reader.result, dataUrl => {
+              t.services[sIdx].media.push({ type: 'image', name: file.name, data: dataUrl });
+              persistDraft();
+              renderTasks();
+            });
+          } else {
+            t.services[sIdx].media.push({ type: 'video', name: file.name, data: reader.result });
+            persistDraft();
+            renderTasks();
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function compressImage(src, cb) {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1280;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+        cb(canvas.toDataURL('image/jpeg', 0.78));
+      };
+      img.src = src;
+    }
+
+    function renderMediaPreview(el, mediaList) {
+      el.innerHTML = (mediaList || []).map(m =>
+        m.type === 'image'
+          ? `<img src="${m.data}" alt="${escapeAttr(m.name)}" />`
+          : `<video src="${m.data}" controls></video>`
+      ).join('');
+    }
+
+    function setupSignaturePads() {
+      document.querySelectorAll('canvas.sig-pad').forEach(canvas => {
+        const taskId = canvas.dataset.task;
+        const field = canvas.dataset.field;
+        const task = state.tasks.find(x => x.id === taskId);
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = canvas.clientWidth || 300;
+        canvas.height = canvas.clientHeight || 140;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = '#0f2942';
+
+        if (task && task[field]) {
+          const img = new Image();
+          img.onload = () => ctx.drawImage(img, 0, 0);
+          img.src = task[field];
+        }
+
+        let drawing = false;
+        const pos = e => {
+          const r = canvas.getBoundingClientRect();
+          const p = e.touches ? e.touches[0] : e;
+          return { x: p.clientX - r.left, y: p.clientY - r.top };
+        };
+        const start = e => { drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); };
+        const move = e => { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); };
+        const end = () => {
+          if (!drawing) return;
+          drawing = false;
+          if (task) { task[field] = canvas.toDataURL('image/png'); persistDraft(); }
+        };
+
+        canvas.onpointerdown = start;
+        canvas.onpointermove = move;
+        canvas.onpointerup = end;
+        canvas.onpointerleave = end;
+      });
+    }
+
+    function clearSig(taskId, field) {
+      const task = state.tasks.find(x => x.id === taskId);
+      if (task) { task[field] = ''; persistDraft(); renderTasks(); }
+    }
+
+    function togglePreview() {
+      document.documentElement.classList.toggle('preview-mode');
+    }
+
+    function toggleWebhookConfig() {
+      const box = document.getElementById('webhookBox');
+      box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    function saveWebhook() {
+      localStorage.setItem(WEBHOOK_KEY, document.getElementById('webhookUrl').value.trim());
+    }
+
+    function getQueue() {
+      return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]');
+    }
+
+    function renderQueue() {
+      const q = getQueue();
+      document.getElementById('pendingCount').textContent = q.length;
+      document.getElementById('pendingList').innerHTML = q.map(item =>
+        `<li>${escapeHtml(item.folio)} —${escapeHtml(item.fecha)} — ${escapeHtml(item.tecnico \vert{}\vert{} 'Sin técnico')}</li>` ).join(''); }  async function saveReport() { persistDraft(); const payload = JSON.parse(JSON.stringify(state)); payload.savedAt = new Date().toISOString();  const q = getQueue(); q.push(payload); localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); renderQueue();  if (navigator.onLine && localStorage.getItem(WEBHOOK_KEY)) { await syncPending(); } else { alert('Reporte guardado en la cola del teléfono. Se enviará al sincronizar o al recuperar señal.'); } }  async function syncPending() { const url = localStorage.getItem(WEBHOOK_KEY); if (!url) { alert('Primero configura una URL de destino en "Configurar destino (Webhook)".'); return; } if (!navigator.onLine) { alert('No hay conexión a internet.'); return; } const q = getQueue(); const remaining = []; for (const item of q) { try { const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(item) }); if (!res.ok) remaining.push(item); } catch (_) { remaining.push(item); } } localStorage.setItem(QUEUE_KEY, JSON.stringify(remaining)); renderQueue(); alert(remaining.length === 0 ? 'Sincronización completada.' : `Quedan ${remaining.length} reporte(s) pendientes.`);
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s); }
+
+    init();
+  </script>
+</body>
+</html>
